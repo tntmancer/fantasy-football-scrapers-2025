@@ -285,6 +285,7 @@ class RingerScraper:
             logger.error(f"Error scraping: {e}")
             return []
     
+
     def save_to_json(self, rankings, filename='ringer_ff_rankings_2025.json'):
         """Save rankings to JSON"""
         try:
@@ -295,11 +296,38 @@ class RingerScraper:
                     'total_players': len(rankings),
                     'rankings': rankings
                 }, f, indent=2, ensure_ascii=False)
-            
             logger.info(f"Saved {len(rankings)} players to {filename}")
             return True
         except Exception as e:
             logger.error(f"Save error: {e}")
+            return False
+
+    def save_to_csv(self, rankings, filename='ringer_ff_rankings_2025.csv'):
+        """Save rankings to CSV"""
+        import csv
+        try:
+            if not rankings:
+                logger.error("No rankings data to save to CSV.")
+                return False
+            # Determine all possible keys for columns
+            keys = set()
+            for player in rankings:
+                keys.update(player.keys())
+            # Consistent column order
+            columns = ['rank', 'name', 'team', 'position', 'projection', 'price']
+            # Add any extra keys
+            for k in keys:
+                if k not in columns:
+                    columns.append(k)
+            with open(filename, 'w', newline='', encoding='utf-8') as f:
+                writer = csv.DictWriter(f, fieldnames=columns)
+                writer.writeheader()
+                for player in rankings:
+                    writer.writerow(player)
+            logger.info(f"Saved {len(rankings)} players to {filename}")
+            return True
+        except Exception as e:
+            logger.error(f"CSV save error: {e}")
             return False
     
     def close(self):
@@ -321,22 +349,25 @@ def main():
         
         print("\nOPTIMIZED SCRAPER - Real-time extraction during scrolling!")
         rankings = scraper.scrape_rankings(url)
-        
+
         if rankings:
+            # Save to JSON
             scraper.save_to_json(rankings)
-            
+            # Save to CSV
+            scraper.save_to_csv(rankings)
+
             print(f"\nSUCCESS: Scraped {len(rankings)} players!")
-            
+
             # Show position breakdown
             positions = {}
             for player in rankings:
                 pos = player.get('position', 'Unknown')
                 positions[pos] = positions.get(pos, 0) + 1
-            
+
             print(f"\nPosition breakdown:")
             for pos, count in sorted(positions.items(), key=lambda x: x[1], reverse=True):
                 print(f"  {pos}: {count}")
-            
+
             print(f"\nTop 15 players:")
             for i, player in enumerate(rankings[:15], 1):
                 rank = player.get('rank', '?')
@@ -344,7 +375,7 @@ def main():
                 position = player.get('position', 'N/A')
                 team = player.get('team', 'N/A')
                 print(f"{rank:3}. {name} - {position} - {team}")
-            
+
             if len(rankings) >= 200:
                 print(f"\nEXCELLENT! {len(rankings)} players is very comprehensive!")
             elif len(rankings) >= 150:
